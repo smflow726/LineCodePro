@@ -1,0 +1,41 @@
+name: Build LineCode Pro with local GGUF support
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
+
+      - name: Build local-model APK
+        run: |
+          chmod +x gradlew
+          ./gradlew clean :app:assembleDebug -PlinecodeEnableLocalModel=true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LineCode-Pro-local-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
